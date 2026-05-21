@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#0F0F0E" />
+  <title>Task Notes</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500;600&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background: #0F0F0E;
+      color: #E8E0D4;
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      min-height: 100vh;
+      -webkit-text-size-adjust: 100%;
+      -webkit-font-smoothing: antialiased;
+    }
+    body { padding: env(safe-area-inset-top, 20px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 20px) env(safe-area-inset-left, 0px); }
+    #app { max-width: 560px; margin: 0 auto; padding: 28px 16px 48px; }
+
+    /* HEADER */
+    .header { text-align: center; margin-bottom: 32px; }
+    .header-label { font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 0.3em; color: #7A7060; text-transform: uppercase; margin-bottom: 8px; }
+    .header h1 { font-family: 'Cormorant Garamond', serif; font-size: 36px; font-weight: 300; letter-spacing: 0.02em; }
+    .header-stats { font-family: 'DM Mono', monospace; font-size: 11px; color: #7A7060; margin-top: 14px; line-height: 1.6; }
+
+    /* BARS */
+    .bar-bg { width: 100%; height: 5px; background: rgba(255,255,255,0.08); border-radius: 10px; overflow: hidden; margin-top: 10px; }
+    .bar-fill { height: 100%; border-radius: 10px; transition: width 0.4s ease; }
+
+    #task-list { display: flex; flex-direction: column; gap: 14px; }
+
+    /* CARD */
+    .task-card { background: #191917; border-radius: 16px; padding: 18px 18px 14px; border: 1px solid rgba(255,255,255,0.07); transition: box-shadow 0.3s, opacity 0.3s; }
+    .task-card.checked { opacity: 0.55; }
+
+    .card-top { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+    .task-icon { font-size: 20px; min-width: 28px; text-align: center; }
+    .task-name { font-family: 'Cormorant Garamond', serif; font-size: 18px; font-weight: 500; flex: 1; transition: text-decoration 0.2s; }
+    .task-name.strikethrough { text-decoration: line-through; color: #6A6458; }
+    .card-btns { display: flex; gap: 6px; flex-shrink: 0; }
+
+    /* CHECKBOX */
+    .checkbox-wrap {
+      width: 26px; height: 26px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+    }
+    .checkbox {
+      width: 22px; height: 22px; border-radius: 50%;
+      border: 2px solid rgba(255,255,255,0.2);
+      background: transparent;
+      display: flex; align-items: center; justify-content: center;
+      transition: background 0.2s, border-color 0.2s, transform 0.15s;
+      font-size: 13px; color: transparent;
+    }
+    .checkbox.checked-box {
+      border-color: transparent;
+      color: #0F0F0E;
+      transform: scale(1.1);
+    }
+
+    /* INPUTS */
+    input[type="number"], input[type="text"] { font-size: 16px; -webkit-appearance: none; appearance: none; }
+    input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+
+    .mini-input { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); border-radius: 8px; color: #E8E0D4; font-family: 'DM Mono', monospace; font-size: 16px; padding: 8px 6px; width: 72px; text-align: center; outline: none; -webkit-tap-highlight-color: transparent; }
+    .mini-input:focus { border-color: rgba(255,255,255,0.3); }
+    .label-edit-input { background: transparent; border: none; border-bottom: 1px solid rgba(255,255,255,0.2); color: #E8E0D4; font-family: 'Cormorant Garamond', serif; font-size: 18px; font-weight: 500; outline: none; flex: 1; padding: 2px 0; min-width: 0; }
+    .icon-edit-input { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); border-radius: 8px; color: #E8E0D4; font-size: 16px; padding: 6px 8px; width: 52px; text-align: center; outline: none; }
+
+    /* BUTTONS */
+    .btn { border: none; border-radius: 8px; cursor: pointer; font-family: 'DM Mono', monospace; font-size: 12px; padding: 8px 12px; letter-spacing: 0.05em; min-height: 36px; min-width: 44px; -webkit-tap-highlight-color: transparent; touch-action: manipulation; display: inline-flex; align-items: center; justify-content: center; }
+    .btn-edit { background: rgba(255,255,255,0.05); color: #B0A894; }
+    .btn-edit.active { background: #3A3830; }
+    .btn-delete { background: rgba(200,80,80,0.1); color: #C87070; }
+    .btn-add { background: #2A3028; color: #7EB8A4; }
+    .btn-cancel { background: rgba(255,255,255,0.05); color: #7A7060; }
+
+    /* TIME ROW */
+    .time-row { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+    .time-col { display: flex; flex-direction: column; gap: 4px; align-items: center; }
+    .time-label { font-family: 'DM Mono', monospace; font-size: 9px; color: #6A6458; letter-spacing: 0.1em; text-transform: uppercase; }
+    .time-info { flex: 1; min-width: 80px; }
+    .time-progress { font-family: 'DM Mono', monospace; font-size: 11px; color: #7A7060; margin-bottom: 2px; }
+    .time-remaining { font-family: 'DM Mono', monospace; font-size: 11px; }
+
+    /* EDIT EXTRAS */
+    .edit-extras { display: flex; gap: 10px; align-items: center; margin-top: 12px; flex-wrap: wrap; }
+    .edit-extras-label { font-family: 'DM Mono', monospace; font-size: 9px; color: #6A6458; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 3px; }
+    input[type="color"] { width: 44px; height: 36px; border: 1px solid rgba(255,255,255,0.12); border-radius: 8px; cursor: pointer; background: none; padding: 2px; -webkit-tap-highlight-color: transparent; }
+
+    /* ADD TASK PANEL */
+    .add-panel { background: #191917; border-radius: 16px; padding: 18px; border: 1px dashed rgba(255,255,255,0.15); }
+    .add-panel-title { font-family: 'DM Mono', monospace; font-size: 11px; color: #7A7060; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 16px; }
+    .add-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+    .add-name-field { grid-column: 1 / -1; }
+    .field-label { font-family: 'DM Mono', monospace; font-size: 9px; color: #6A6458; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 5px; }
+    .add-name-input { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); border-radius: 8px; color: #E8E0D4; font-family: 'Cormorant Garamond', serif; font-size: 16px; outline: none; padding: 8px 10px; width: 100%; }
+    .add-name-input::placeholder { color: #4A4438; }
+    .add-panel-btns { display: flex; gap: 10px; }
+
+    .add-task-btn { background: transparent; border: 1px dashed rgba(255,255,255,0.12); border-radius: 16px; color: #5A5448; cursor: pointer; font-family: 'DM Mono', monospace; font-size: 13px; letter-spacing: 0.1em; padding: 18px; text-align: center; width: 100%; min-height: 56px; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+    .add-task-btn:active { color: #9A9080; border-color: rgba(255,255,255,0.25); }
+
+    .footer { text-align: center; margin-top: 36px; font-family: 'DM Mono', monospace; font-size: 10px; color: #3A3428; letter-spacing: 0.2em; }
+
+    /* checked count badge */
+    .progress-badges { display: flex; gap: 10px; justify-content: center; margin-top: 10px; flex-wrap: wrap; }
+    .badge { font-family: 'DM Mono', monospace; font-size: 10px; background: rgba(255,255,255,0.05); border-radius: 20px; padding: 4px 12px; color: #7A7060; }
+    .badge.green { background: rgba(126,184,164,0.12); color: #7EB8A4; }
+  </style>
+</head>
+<body>
+<div id="app">
+  <div class="header">
+    <div class="header-label">Daily Progress</div>
+    <h1>Task Notes</h1>
+    <div class="header-stats" id="header-stats">—</div>
+    <div class="progress-badges" id="progress-badges"></div>
+    <div class="bar-bg" style="margin-top:12px;">
+      <div class="bar-fill" id="total-bar" style="width:0%;background:linear-gradient(90deg,#C8A96E,#7EB8A4);"></div>
+    </div>
+  </div>
+  <div id="task-list"></div>
+  <div class="footer">DAILY · TRACKER</div>
+</div>
+
+<script>
+const fmt = (mins) => {
+  if (mins <= 0) return "0m";
+  const h = Math.floor(mins / 60), m = mins % 60;
+  return h > 0 ? `${h}h${m > 0 ? " " + m + "m" : ""}` : `${m}m`;
+};
+
+let tasks = [
+  { id: 1, label: "Quran",            icon: "☽", goal: 60, spent: 0, color: "#C8A96E", checked: false },
+  { id: 2, label: "Study",            icon: "📖", goal: 60, spent: 0, color: "#7EB8A4", checked: false },
+  { id: 3, label: "Audio Book",       icon: "🎧", goal: 60, spent: 0, color: "#A49FC8", checked: false },
+  { id: 4, label: "YouTube Learning", icon: "▶",  goal: 60, spent: 0, color: "#C87E7E", checked: false },
+  { id: 5, label: "YouTube Religion", icon: "✦",  goal: 60, spent: 0, color: "#7EA8C8", checked: false },
+];
+
+let editingId = null;
+let adding = false;
+let newTask = { label: "", icon: "★", goal: 60, color: "#A0B8C8" };
+let nextId = 10;
+
+function updateHeader() {
+  const totalGoal = tasks.reduce((s, t) => s + t.goal, 0);
+  const totalSpent = tasks.reduce((s, t) => s + t.spent, 0);
+  const remaining = Math.max(0, totalGoal - totalSpent);
+  const pct = totalGoal > 0 ? Math.min(100, (totalSpent / totalGoal) * 100) : 0;
+  const checkedCount = tasks.filter(t => t.checked).length;
+
+  document.getElementById("header-stats").textContent =
+    `${fmt(totalSpent)} spent · ${fmt(remaining)} remaining · ${fmt(totalGoal)} total`;
+  document.getElementById("total-bar").style.width = pct + "%";
+
+  const badges = document.getElementById("progress-badges");
+  badges.innerHTML = `
+    <span class="badge ${checkedCount === tasks.length && tasks.length > 0 ? 'green' : ''}">
+      ✓ ${checkedCount} / ${tasks.length} done
+    </span>
+    <span class="badge">${Math.round(pct)}% time logged</span>
+  `;
+}
+
+function render() {
+  updateHeader();
+  const list = document.getElementById("task-list");
+  list.innerHTML = "";
+
+  tasks.forEach(task => {
+    const pct = Math.min(100, (task.spent / (task.goal || 1)) * 100);
+    const remaining = Math.max(0, task.goal - task.spent);
+    const isEditing = editingId === task.id;
+
+    const card = document.createElement("div");
+    card.className = "task-card" + (task.checked ? " checked" : "");
+    card.style.border = `1px solid ${task.checked ? task.color + "66" : "rgba(255,255,255,0.07)"}`;
+    card.style.boxShadow = task.checked ? `0 0 18px ${task.color}18` : "none";
+
+    // Top row
+    const top = document.createElement("div");
+    top.className = "card-top";
+
+    // CHECKBOX
+    const cbWrap = document.createElement("div");
+    cbWrap.className = "checkbox-wrap";
+    const cb = document.createElement("div");
+    cb.className = "checkbox" + (task.checked ? " checked-box" : "");
+    cb.style.background = task.checked ? task.color : "transparent";
+    cb.style.borderColor = task.checked ? task.color : "rgba(255,255,255,0.2)";
+    cb.textContent = task.checked ? "✓" : "";
+    cbWrap.appendChild(cb);
+    cbWrap.addEventListener("click", () => {
+      task.checked = !task.checked;
+      render();
+    });
+    top.appendChild(cbWrap);
+
+    // Icon
+    const iconEl = document.createElement("span");
+    iconEl.className = "task-icon";
+    iconEl.textContent = task.icon;
+    top.appendChild(iconEl);
+
+    if (isEditing) {
+      const inp = document.createElement("input");
+      inp.type = "text";
+      inp.className = "label-edit-input";
+      inp.value = task.label;
+      inp.addEventListener("input", e => { task.label = e.target.value; });
+      top.appendChild(inp);
+    } else {
+      const name = document.createElement("span");
+      name.className = "task-name" + (task.checked ? " strikethrough" : "");
+      name.textContent = task.label;
+      top.appendChild(name);
+    }
+
+    const btns = document.createElement("div");
+    btns.className = "card-btns";
+
+    const editBtn = document.createElement("button");
+    editBtn.className = "btn btn-edit" + (isEditing ? " active" : "");
+    editBtn.textContent = isEditing ? "save" : "edit";
+    editBtn.addEventListener("click", () => { editingId = isEditing ? null : task.id; render(); });
+    btns.appendChild(editBtn);
+
+    const delBtn = document.createElement("button");
+    delBtn.className = "btn btn-delete";
+    delBtn.textContent = "✕";
+    delBtn.addEventListener("click", () => {
+      tasks = tasks.filter(t => t.id !== task.id);
+      if (editingId === task.id) editingId = null;
+      render();
+    });
+    btns.appendChild(delBtn);
+
+    top.appendChild(btns);
+    card.appendChild(top);
+
+    // Time row
+    const timeRow = document.createElement("div");
+    timeRow.className = "time-row";
+
+    // Goal input
+    const goalCol = document.createElement("div");
+    goalCol.className = "time-col";
+    const goalLabel = document.createElement("div");
+    goalLabel.className = "time-label";
+    goalLabel.textContent = "Goal (min)";
+    const goalInput = document.createElement("input");
+    goalInput.type = "number";
+    goalInput.className = "mini-input";
+    goalInput.value = task.goal;
+    goalInput.min = 1;
+    goalInput.inputMode = "numeric";
+    goalInput.pattern = "[0-9]*";
+    goalInput.addEventListener("input", e => {
+      task.goal = Math.max(0, parseInt(e.target.value) || 0);
+      updateHeader();
+      const pct2 = Math.min(100, (task.spent / (task.goal || 1)) * 100);
+      card.querySelector(".bar-fill").style.width = pct2 + "%";
+      const rem2 = Math.max(0, task.goal - task.spent);
+      card.querySelector(".time-remaining").textContent = rem2 === 0 ? "Complete!" : `${fmt(rem2)} left`;
+      card.querySelector(".time-remaining").style.color = rem2 === 0 ? task.color : "#5A5448";
+      card.querySelector(".time-progress").textContent = `${fmt(task.spent)} / ${fmt(task.goal)}`;
+    });
+    goalCol.appendChild(goalLabel);
+    goalCol.appendChild(goalInput);
+    timeRow.appendChild(goalCol);
+
+    // Spent input
+    const spentCol = document.createElement("div");
+    spentCol.className = "time-col";
+    const spentLabel = document.createElement("div");
+    spentLabel.className = "time-label";
+    spentLabel.textContent = "Spent (min)";
+    const spentInput = document.createElement("input");
+    spentInput.type = "number";
+    spentInput.className = "mini-input";
+    spentInput.value = task.spent;
+    spentInput.min = 0;
+    spentInput.inputMode = "numeric";
+    spentInput.pattern = "[0-9]*";
+    spentInput.addEventListener("input", e => {
+      task.spent = Math.max(0, parseInt(e.target.value) || 0);
+      updateHeader();
+      const pct2 = Math.min(100, (task.spent / (task.goal || 1)) * 100);
+      card.querySelector(".bar-fill").style.width = pct2 + "%";
+      const rem2 = Math.max(0, task.goal - task.spent);
+      card.querySelector(".time-remaining").textContent = rem2 === 0 ? "Complete!" : `${fmt(rem2)} left`;
+      card.querySelector(".time-remaining").style.color = rem2 === 0 ? task.color : "#5A5448";
+      card.querySelector(".time-progress").textContent = `${fmt(task.spent)} / ${fmt(task.goal)}`;
+    });
+    spentCol.appendChild(spentLabel);
+    spentCol.appendChild(spentInput);
+    timeRow.appendChild(spentCol);
+
+    // Info
+    const info = document.createElement("div");
+    info.className = "time-info";
+    const prog = document.createElement("div");
+    prog.className = "time-progress";
+    prog.textContent = `${fmt(task.spent)} / ${fmt(task.goal)}`;
+    const rem = document.createElement("div");
+    rem.className = "time-remaining";
+    rem.style.color = remaining === 0 ? task.color : "#5A5448";
+    rem.textContent = remaining === 0 ? "Complete!" : `${fmt(remaining)} left`;
+    info.appendChild(prog);
+    info.appendChild(rem);
+    timeRow.appendChild(info);
+
+    card.appendChild(timeRow);
+
+    // Edit extras
+    if (isEditing) {
+      const extras = document.createElement("div");
+      extras.className = "edit-extras";
+
+      const iconCol = document.createElement("div");
+      const iconLbl = document.createElement("div");
+      iconLbl.className = "edit-extras-label";
+      iconLbl.textContent = "Icon";
+      const iconInp = document.createElement("input");
+      iconInp.type = "text";
+      iconInp.className = "icon-edit-input";
+      iconInp.value = task.icon;
+      iconInp.maxLength = 2;
+      iconInp.addEventListener("input", e => { task.icon = e.target.value; iconEl.textContent = e.target.value; });
+      iconCol.appendChild(iconLbl);
+      iconCol.appendChild(iconInp);
+      extras.appendChild(iconCol);
+
+      const colorCol = document.createElement("div");
+      const colorLbl = document.createElement("div");
+      colorLbl.className = "edit-extras-label";
+      colorLbl.textContent = "Color";
+      const colorInp = document.createElement("input");
+      colorInp.type = "color";
+      colorInp.value = task.color;
+      colorInp.addEventListener("input", e => {
+        task.color = e.target.value;
+        card.querySelector(".bar-fill").style.background = e.target.value;
+        cb.style.background = task.checked ? e.target.value : "transparent";
+        cb.style.borderColor = task.checked ? e.target.value : "rgba(255,255,255,0.2)";
+      });
+      colorCol.appendChild(colorLbl);
+      colorCol.appendChild(colorInp);
+      extras.appendChild(colorCol);
+
+      card.appendChild(extras);
+    }
+
+    // Progress bar
+    const barBg = document.createElement("div");
+    barBg.className = "bar-bg";
+    const barFill = document.createElement("div");
+    barFill.className = "bar-fill";
+    barFill.style.width = pct + "%";
+    barFill.style.background = task.color;
+    barBg.appendChild(barFill);
+    card.appendChild(barBg);
+
+    list.appendChild(card);
+  });
+
+  // Add task section
+  if (adding) {
+    const panel = document.createElement("div");
+    panel.className = "add-panel";
+    const title = document.createElement("div");
+    title.className = "add-panel-title";
+    title.textContent = "New Task";
+    panel.appendChild(title);
+
+    const fields = document.createElement("div");
+    fields.className = "add-fields";
+
+    const nameField = document.createElement("div");
+    nameField.className = "add-name-field";
+    const nameLbl = document.createElement("div");
+    nameLbl.className = "field-label";
+    nameLbl.textContent = "Task Name";
+    const nameInp = document.createElement("input");
+    nameInp.type = "text";
+    nameInp.className = "add-name-input";
+    nameInp.placeholder = "e.g. Meditation";
+    nameInp.value = newTask.label;
+    nameInp.addEventListener("input", e => { newTask.label = e.target.value; });
+    nameField.appendChild(nameLbl);
+    nameField.appendChild(nameInp);
+    fields.appendChild(nameField);
+
+    const iconField = document.createElement("div");
+    const iconLbl2 = document.createElement("div");
+    iconLbl2.className = "field-label";
+    iconLbl2.textContent = "Icon / Emoji";
+    const iconInp2 = document.createElement("input");
+    iconInp2.type = "text";
+    iconInp2.className = "icon-edit-input";
+    iconInp2.style.width = "100%";
+    iconInp2.value = newTask.icon;
+    iconInp2.maxLength = 2;
+    iconInp2.addEventListener("input", e => { newTask.icon = e.target.value; });
+    iconField.appendChild(iconLbl2);
+    iconField.appendChild(iconInp2);
+    fields.appendChild(iconField);
+
+    const goalField = document.createElement("div");
+    const goalLbl2 = document.createElement("div");
+    goalLbl2.className = "field-label";
+    goalLbl2.textContent = "Goal (min)";
+    const goalInp2 = document.createElement("input");
+    goalInp2.type = "number";
+    goalInp2.className = "mini-input";
+    goalInp2.style.width = "100%";
+    goalInp2.value = newTask.goal;
+    goalInp2.min = 1;
+    goalInp2.inputMode = "numeric";
+    goalInp2.pattern = "[0-9]*";
+    goalInp2.addEventListener("input", e => { newTask.goal = parseInt(e.target.value) || 60; });
+    goalField.appendChild(goalLbl2);
+    goalField.appendChild(goalInp2);
+    fields.appendChild(goalField);
+
+    const colorField = document.createElement("div");
+    const colorLbl2 = document.createElement("div");
+    colorLbl2.className = "field-label";
+    colorLbl2.textContent = "Color";
+    const colorInp2 = document.createElement("input");
+    colorInp2.type = "color";
+    colorInp2.value = newTask.color;
+    colorInp2.addEventListener("input", e => { newTask.color = e.target.value; });
+    colorField.appendChild(colorLbl2);
+    colorField.appendChild(colorInp2);
+    fields.appendChild(colorField);
+
+    panel.appendChild(fields);
+
+    const panelBtns = document.createElement("div");
+    panelBtns.className = "add-panel-btns";
+
+    const addBtn = document.createElement("button");
+    addBtn.className = "btn btn-add";
+    addBtn.textContent = "+ Add Task";
+    addBtn.addEventListener("click", () => {
+      if (!newTask.label.trim()) { nameInp.focus(); return; }
+      tasks.push({ ...newTask, id: nextId++, spent: 0, goal: Math.max(1, newTask.goal), checked: false });
+      newTask = { label: "", icon: "★", goal: 60, color: "#A0B8C8" };
+      adding = false;
+      render();
+    });
+    panelBtns.appendChild(addBtn);
+
+    const cancelBtn = document.createElement("button");
+    cancelBtn.className = "btn btn-cancel";
+    cancelBtn.textContent = "Cancel";
+    cancelBtn.addEventListener("click", () => { adding = false; render(); });
+    panelBtns.appendChild(cancelBtn);
+
+    panel.appendChild(panelBtns);
+    list.appendChild(panel);
+  } else {
+    const addBtn = document.createElement("button");
+    addBtn.className = "add-task-btn";
+    addBtn.textContent = "+ Add New Task";
+    addBtn.addEventListener("click", () => { adding = true; render(); });
+    list.appendChild(addBtn);
+  }
+}
+
+render();
+</script>
+</body>
+</html>
